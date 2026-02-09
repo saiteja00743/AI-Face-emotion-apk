@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Robo Face Emotion</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(180deg, #0A0E27 0%, #1A1F3A 50%, #0A0E27 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            padding: 20px;
+            overflow: hidden;
+        }
+
+        .header {
+            text-align: center;
+            color: white;
+            margin-top: 20px;
+        }
+
+        .title {
+            font-size: 24px;
+            font-weight: bold;
+            color: #00E5FF;
+            letter-spacing: 2px;
+            margin-bottom: 10px;
+        }
+
+        .current-emotion {
+            font-size: 18px;
+            color: rgba(255, 255, 255, 0.8);
+        }
+
+        .robo-container {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            max-width: 500px;
+        }
+
+        #roboCanvas {
+            width: 100%;
+            height: 100%;
+            max-height: 500px;
+        }
+
+        .controls {
+            width: 100%;
+            max-width: 500px;
+            margin-bottom: 30px;
+        }
+
+        .controls-title {
+            text-align: center;
+            color: #00E5FF;
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 15px;
+            letter-spacing: 1px;
+        }
+
+        .button-row {
+            display: flex;
+            justify-content: space-evenly;
+            margin-bottom: 12px;
+        }
+
+        .emotion-btn {
+            padding: 12px 20px;
+            border: none;
+            border-radius: 12px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background: #1E2742;
+            color: rgba(255, 255, 255, 0.6);
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+            min-width: 90px;
+        }
+
+        .emotion-btn.active {
+            transform: scale(1.05);
+            box-shadow: 0 4px 16px rgba(0, 229, 255, 0.4);
+        }
+
+        .emotion-btn:active {
+            transform: scale(0.95);
+        }
+
+        @media (max-width: 400px) {
+            .title {
+                font-size: 20px;
+            }
+            .emotion-btn {
+                min-width: 80px;
+                padding: 10px 15px;
+                font-size: 12px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="title">ROBO EMOTION SYSTEM</div>
+        <div class="current-emotion">Current: <span id="currentEmotion">Happy</span></div>
+    </div>
+
+    <div class="robo-container">
+        <canvas id="roboCanvas"></canvas>
+    </div>
+
+    <div class="controls">
+        <div class="controls-title">SELECT EMOTION</div>
+        <div class="button-row">
+            <button class="emotion-btn active" data-emotion="happy">Happy</button>
+            <button class="emotion-btn" data-emotion="angry">Angry</button>
+            <button class="emotion-btn" data-emotion="sad">Sad</button>
+        </div>
+        <div class="button-row">
+            <button class="emotion-btn" data-emotion="sleep">Sleep</button>
+            <button class="emotion-btn" data-emotion="curious">Curious</button>
+            <div style="min-width: 90px;"></div>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('roboCanvas');
+        const ctx = canvas.getContext('2d');
+        
+        // Set canvas size
+        function resizeCanvas() {
+            const container = canvas.parentElement;
+            const size = Math.min(container.clientWidth, container.clientHeight, 500);
+            canvas.width = size;
+            canvas.height = size;
+        }
+        resizeCanvas();
+        window.addEventListener('resize', resizeCanvas);
+
+        // Emotion configurations
+        const emotions = {
+            happy: {
+                name: 'Happy',
+                eyeGlowIntensity: 1.0,
+                eyePulseSpeed: 1.0,
+                eyeTint: '#00E5FF',
+                mouthAnimationSpeed: 1.2,
+                mouthBounceHeight: 20,
+                eyeRotationEnabled: false,
+                eyesOpen: true
+            },
+            angry: {
+                name: 'Angry',
+                eyeGlowIntensity: 1.2,
+                eyePulseSpeed: 2.0,
+                eyeTint: '#FF0000',
+                mouthAnimationSpeed: 1.8,
+                mouthBounceHeight: 10,
+                eyeRotationEnabled: false,
+                eyesOpen: true
+            },
+            sad: {
+                name: 'Sad',
+                eyeGlowIntensity: 0.4,
+                eyePulseSpeed: 0.5,
+                eyeTint: '#4080BF',
+                mouthAnimationSpeed: 0.3,
+                mouthBounceHeight: 5,
+                eyeRotationEnabled: false,
+                eyesOpen: true
+            },
+            sleep: {
+                name: 'Sleep',
+                eyeGlowIntensity: 0.1,
+                eyePulseSpeed: 0.3,
+                eyeTint: '#204060',
+                mouthAnimationSpeed: 0,
+                mouthBounceHeight: 0,
+                eyeRotationEnabled: false,
+                eyesOpen: false
+            },
+            curious: {
+                name: 'Curious',
+                eyeGlowIntensity: 0.8,
+                eyePulseSpeed: 1.5,
+                eyeTint: '#00E5FF',
+                mouthAnimationSpeed: 0.8,
+                mouthBounceHeight: 12,
+                eyeRotationEnabled: true,
+                eyesOpen: true
+            }
+        };
+
+        let currentEmotion = emotions.happy;
+        let animationTime = 0;
+        let eyeOpenness = 1.0;
+
+        // Animation loop
+        function animate() {
+            animationTime += 0.016; // ~60fps
+            
+            // Clear canvas
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            // Calculate animation values
+            const pulseAlpha = 0.6 + 0.4 * Math.abs(Math.sin(animationTime * currentEmotion.eyePulseSpeed));
+            const eyeRotation = currentEmotion.eyeRotationEnabled ? 
+                5 * Math.sin(animationTime * 0.5) : 0;
+            
+            // Animate eye openness
+            const targetOpenness = currentEmotion.eyesOpen ? 1.0 : 0.2;
+            eyeOpenness += (targetOpenness - eyeOpenness) * 0.05;
+            
+            // Draw robo face
+            drawRoboFace(pulseAlpha, eyeRotation);
+            
+            requestAnimationFrame(animate);
+        }
+
+        function drawRoboFace(pulseAlpha, eyeRotation) {
+            const centerX = canvas.width / 2;
+            const centerY = canvas.height / 2;
+            
+            // Eye parameters
+            const eyeRadius = canvas.width * 0.15;
+            const eyeSpacing = canvas.width * 0.25;
+            const leftEyeX = centerX - eyeSpacing;
+            const leftEyeY = centerY - canvas.height * 0.1;
+            const rightEyeX = centerX + eyeSpacing;
+            const rightEyeY = centerY - canvas.height * 0.1;
+            
+            // Draw eyes
+            drawEye(leftEyeX, leftEyeY, eyeRadius, pulseAlpha, eyeRotation);
+            drawEye(rightEyeX, rightEyeY, eyeRadius, pulseAlpha, -eyeRotation);
+            
+            // Draw nose
+            drawNose(centerX, centerY + canvas.height * 0.05, canvas.width * 0.06, pulseAlpha);
+            
+            // Draw mouth
+            drawMouth(centerX, centerY + canvas.height * 0.2, pulseAlpha);
+        }
+
+        function drawEye(x, y, radius, pulseAlpha, rotation) {
+            const actualRadius = radius * eyeOpenness;
+            
+            ctx.save();
+            ctx.translate(x, y);
+            ctx.rotate(rotation * Math.PI / 180);
+            ctx.translate(-x, -y);
+            
+            // Outer glow
+            const glowGradient = ctx.createRadialGradient(x, y, 0, x, y, actualRadius * 1.2);
+            glowGradient.addColorStop(0, hexToRGBA(currentEmotion.eyeTint, 0.3 * currentEmotion.eyeGlowIntensity * pulseAlpha));
+            glowGradient.addColorStop(1, 'rgba(0,0,0,0)');
+            ctx.fillStyle = glowGradient;
+            ctx.beginPath();
+            ctx.arc(x, y, actualRadius * 1.2, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // Outer cyan ring
+            ctx.strokeStyle = hexToRGBA(currentEmotion.eyeTint, 0.8 * currentEmotion.eyeGlowIntensity * pulseAlpha);
+            ctx.lineWidth = 8;
+            ctx.beginPath();
+            ctx.arc(x, y, actualRadius, 0, Math.PI * 2);
+            ctx.stroke();
+            
+            // Middle blue ring
+            ctx.strokeStyle = hexToRGBA('#2196F3', 0.6 * currentEmotion.eyeGlowIntensity * pulseAlpha);
+            ctx.lineWidth = 6;
+            ctx.beginPath();
+            ctx.arc(x, y, actualRadius * 0.7, 0, Math.PI * 2);
+            ctx.stroke();
+            
+            // Inner white core
+            const coreGradient = ctx.createRadialGradient(x, y, 0, x, y, actualRadius * 0.35);
+            coreGradient.addColorStop(0, `rgba(255,255,255,${currentEmotion.eyeGlowIntensity * pulseAlpha})`);
+            coreGradient.addColorStop(1, `rgba(224,224,224,${0.8 * currentEmotion.eyeGlowIntensity * pulseAlpha})`);
+            ctx.fillStyle = coreGradient;
+            ctx.beginPath();
+            ctx.arc(x, y, actualRadius * 0.35, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // Circuit lines
+            ctx.strokeStyle = hexToRGBA(currentEmotion.eyeTint, 0.4 * currentEmotion.eyeGlowIntensity * pulseAlpha);
+            ctx.lineWidth = 2;
+            for (let i = 0; i < 8; i++) {
+                const angle = (i * 45) * Math.PI / 180;
+                const startR = actualRadius * 0.4;
+                const endR = actualRadius * 0.65;
+                ctx.beginPath();
+                ctx.moveTo(x + Math.cos(angle) * startR, y + Math.sin(angle) * startR);
+                ctx.lineTo(x + Math.cos(angle) * endR, y + Math.sin(angle) * endR);
+                ctx.stroke();
+            }
+            
+            // Circuit dots
+            ctx.fillStyle = hexToRGBA(currentEmotion.eyeTint, 0.6 * currentEmotion.eyeGlowIntensity * pulseAlpha);
+            for (let i = 0; i < 12; i++) {
+                const angle = (i * 30) * Math.PI / 180;
+                const dotR = actualRadius * 0.55;
+                ctx.beginPath();
+                ctx.arc(x + Math.cos(angle) * dotR, y + Math.sin(angle) * dotR, 3, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            
+            ctx.restore();
+        }
+
+        function drawNose(x, y, size, pulseAlpha) {
+            // Triangle outline
+            ctx.strokeStyle = `rgba(255,255,255,${0.6 * currentEmotion.eyeGlowIntensity * pulseAlpha})`;
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(x - size, y + size);
+            ctx.lineTo(x, y - size * 0.5);
+            ctx.lineTo(x + size, y + size);
+            ctx.stroke();
+            
+            // Glowing dot
+            const dotY = y + size * 1.5;
+            const dotGradient = ctx.createRadialGradient(x, dotY, 0, x, dotY, size * 0.5);
+            dotGradient.addColorStop(0, hexToRGBA(currentEmotion.eyeTint, 0.8 * currentEmotion.eyeGlowIntensity * pulseAlpha));
+            dotGradient.addColorStop(1, 'rgba(0,0,0,0)');
+            ctx.fillStyle = dotGradient;
+            ctx.beginPath();
+            ctx.arc(x, dotY, size * 0.5, 0, Math.PI * 2);
+            ctx.fill();
+            
+            ctx.fillStyle = hexToRGBA(currentEmotion.eyeTint, currentEmotion.eyeGlowIntensity * pulseAlpha);
+            ctx.beginPath();
+            ctx.arc(x, dotY, size * 0.3, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        function drawMouth(x, y, pulseAlpha) {
+            const barWidth = 30;
+            const barSpacing = 15;
+            const totalWidth = (barWidth * 5) + (barSpacing * 4);
+            const startX = x - totalWidth / 2;
+            
+            for (let i = 0; i < 5; i++) {
+                const offset = currentEmotion.mouthBounceHeight * 
+                    Math.abs(Math.sin(animationTime * currentEmotion.mouthAnimationSpeed + i * 0.3));
+                const barX = startX + (i * (barWidth + barSpacing));
+                const barHeight = 40 + offset;
+                const barY = y - barHeight / 2;
+                
+                // Glow
+                const glowGradient = ctx.createLinearGradient(barX, barY - 5, barX, barY + barHeight + 5);
+                glowGradient.addColorStop(0, hexToRGBA(currentEmotion.eyeTint, 0.3 * currentEmotion.eyeGlowIntensity * pulseAlpha));
+                glowGradient.addColorStop(1, 'rgba(0,0,0,0)');
+                ctx.fillStyle = glowGradient;
+                ctx.fillRect(barX - 5, barY - 5, barWidth + 10, barHeight + 10);
+                
+                // Bar
+                const barGradient = ctx.createLinearGradient(barX, barY, barX, barY + barHeight);
+                barGradient.addColorStop(0, hexToRGBA(currentEmotion.eyeTint, currentEmotion.eyeGlowIntensity * pulseAlpha));
+                barGradient.addColorStop(1, hexToRGBA(currentEmotion.eyeTint, 0.6 * currentEmotion.eyeGlowIntensity * pulseAlpha));
+                ctx.fillStyle = barGradient;
+                ctx.fillRect(barX, barY, barWidth, barHeight);
+            }
+        }
+
+        function hexToRGBA(hex, alpha) {
+            const r = parseInt(hex.slice(1, 3), 16);
+            const g = parseInt(hex.slice(3, 5), 16);
+            const b = parseInt(hex.slice(5, 7), 16);
+            return `rgba(${r},${g},${b},${alpha})`;
+        }
+
+        // Button handlers
+        document.querySelectorAll('.emotion-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const emotion = btn.dataset.emotion;
+                currentEmotion = emotions[emotion];
+                document.getElementById('currentEmotion').textContent = currentEmotion.name;
+                
+                // Update button styles
+                document.querySelectorAll('.emotion-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                
+                // Update button color
+                btn.style.background = hexToRGBA(currentEmotion.eyeTint, 0.3);
+                btn.style.color = currentEmotion.eyeTint;
+            });
+        });
+
+        // Initialize first button color
+        const firstBtn = document.querySelector('.emotion-btn.active');
+        firstBtn.style.background = hexToRGBA(currentEmotion.eyeTint, 0.3);
+        firstBtn.style.color = currentEmotion.eyeTint;
+
+        // Start animation
+        animate();
+    </script>
+</body>
+</html>
